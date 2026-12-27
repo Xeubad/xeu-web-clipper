@@ -11,7 +11,7 @@
 			<button id="openOptions" class="link" type="button">设置</button>
 		</header>
 
-		<div id="status" class="status">正在读取页面…</div>
+		<div id="status" class="status" role="status">正在读取页面…</div>
 
 		<main>
 			<label>标题<input id="title" type="text" /></label>
@@ -21,7 +21,6 @@
 			</div>
 			<label>描述<textarea id="description" rows="2"></textarea></label>
 			<label>标签（逗号分隔）<input id="tags" type="text" /></label>
-			<div class="target"><span id="targetPath"></span></div>
 
 			<details>
 				<summary>预览 Markdown</summary>
@@ -29,9 +28,17 @@
 			</details>
 		</main>
 
+		<section class="destination" aria-label="剪藏位置">
+			<label>保存位置
+				<select id="saveLocation" aria-describedby="targetPath" disabled></select>
+			</label>
+			<button id="chooseLocation" class="location-picker" type="button" hidden>选择目录…</button>
+			<div id="targetPath" class="target" aria-live="polite"></div>
+		</section>
+
 		<footer>
-			<button id="save" class="primary" type="button">保存到 content</button>
-			<button id="download" type="button">下载 .md</button>
+			<button id="save" class="primary" type="button" disabled>保存到 content</button>
+			<button id="download" type="button" disabled>下载 .md</button>
 		</footer>
 
 		<script src="popup.js"></script>

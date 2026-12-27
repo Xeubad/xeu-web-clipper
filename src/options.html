@@ -22,10 +22,26 @@
 		</section>
 
 		<section class="card">
+			<h2>其他保存位置</h2>
+			<p class="hint">记住 <code>content/</code> 之外的任意文件夹。剪藏弹窗的「保存位置」列表里可以直接切换，选中后还能点「更换目录…」重新指向。</p>
+			<p class="hint">系统「下载」文件夹受浏览器保护，无法这样授权；剪藏弹窗的保存位置里已内置「系统：下载目录」，选中即可直接保存。</p>
+			<div class="row">
+				<button id="addCustomDir" type="button">添加目录…</button>
+				<button id="clearCustomDirs" type="button">全部清除</button>
+			</div>
+			<ul id="customDirList" class="dir-list"></ul>
+			<div id="customDirStatus" class="status" role="status">还没有添加其他目录</div>
+		</section>
+
+		<section class="card">
 			<h2>路径与文件名</h2>
-			<label>子目录模板
+			<label>默认子目录模板
 				<input id="pathTemplate" type="text" placeholder="原始资料/收件箱" />
 			</label>
+			<label>常用保存位置
+				<textarea id="pathPresets" rows="3" spellcheck="false" aria-describedby="pathPresetsHint"></textarea>
+			</label>
+			<p id="pathPresetsHint" class="hint">每行一个相对于 <code>content/</code> 的路径，支持模板变量，例如 <code>原始资料/收件箱/{{year}}</code>。剪藏时可直接切换；不能填绝对路径，保存到系统下载目录请用弹窗里的「系统：下载目录」。</p>
 			<label>文件名模板
 				<input id="filenameTemplate" type="text" placeholder="{{title}}" />
 			</label>

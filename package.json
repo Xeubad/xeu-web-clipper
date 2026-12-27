@@ -1,13 +1,13 @@
 {
   "name": "xeu-web-clipper",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.1",
   "type": "module",
   "description": "把网页正文剪藏为 Markdown，先写入 content/原始资料/收件箱 等 AI 提炼归档",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/extract.test.mjs"
+    "test": "node test/extract.test.mjs && node --test test/popup.test.mjs"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

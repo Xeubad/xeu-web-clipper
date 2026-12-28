@@ -4,6 +4,15 @@
   "version": "0.2.1",
   "type": "module",
   "description": "把网页正文剪藏为 Markdown，先写入 content/原始资料/收件箱 等 AI 提炼归档",
+  "license": "MIT",
+  "homepage": "https://github.com/Xeubad/xeu-web-clipper#readme",
+  "bugs": {
+    "url": "https://github.com/Xeubad/xeu-web-clipper/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  },
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",

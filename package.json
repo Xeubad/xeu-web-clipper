@@ -1,7 +1,7 @@
 {
   "name": "xeu-web-clipper",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "description": "把网页正文剪藏为 Markdown，先写入 content/原始资料/收件箱 等 AI 提炼归档",
   "license": "MIT",

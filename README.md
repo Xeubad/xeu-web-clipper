@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Xeubad/xeu-web-clipper/actions/workflows/ci.yml"><img src="https://github.com/Xeubad/xeu-web-clipper/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Xeubad/xeu-web-clipper?style=flat-square" alt="MIT license"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.2.1-2563eb?style=flat-square" alt="Version 0.2.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.2.2-2563eb?style=flat-square" alt="Version 0.2.2"></a>
   <a href="src/manifest.json"><img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-2563eb?style=flat-square" alt="Chrome / Edge Manifest V3"></a>
 </p>
 

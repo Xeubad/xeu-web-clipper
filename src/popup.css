@@ -64,6 +64,8 @@ label {
 	color: var(--muted);
 }
 
+label[hidden] { display: none; }
+
 input, textarea, select {
 	display: block;
 	width: 100%;
@@ -85,8 +87,11 @@ textarea { resize: vertical; }
 	gap: 10px;
 }
 
+.destination { padding: 0 16px 12px; }
+
+.location-picker { width: 100%; margin-bottom: 8px; }
+
 .target {
-	margin: 4px 0 12px;
 	padding: 8px 10px;
 	background: #eef2f8;
 	border-radius: 7px;
@@ -94,6 +99,9 @@ textarea { resize: vertical; }
 	color: var(--muted);
 	word-break: break-all;
 }
+
+.target:empty { display: none; }
+.target.error { color: var(--danger); }
 
 details { margin-top: 8px; }
 summary { cursor: pointer; color: var(--muted); font-size: 12px; }

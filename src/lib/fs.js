@@ -4,8 +4,6 @@
 
 const DB_NAME = "xeu-clipper";
 const STORE = "handles";
-const ROOT_KEY = "root";
-
 function openDb() {
 	return new Promise((resolve, reject) => {
 		const req = indexedDB.open(DB_NAME, 1);
@@ -17,22 +15,22 @@ function openDb() {
 	});
 }
 
-async function putHandle(handle) {
+async function putHandle(key, handle) {
 	const db = await openDb();
 	await new Promise((resolve, reject) => {
 		const tx = db.transaction(STORE, "readwrite");
-		tx.objectStore(STORE).put(handle, ROOT_KEY);
+		tx.objectStore(STORE).put(handle, key);
 		tx.oncomplete = resolve;
 		tx.onerror = () => reject(tx.error);
 	});
 	db.close();
 }
 
-async function getHandle() {
+async function getHandle(key) {
 	const db = await openDb();
 	const handle = await new Promise((resolve, reject) => {
 		const tx = db.transaction(STORE, "readonly");
-		const req = tx.objectStore(STORE).get(ROOT_KEY);
+		const req = tx.objectStore(STORE).get(key);
 		req.onsuccess = () => resolve(req.result ?? null);
 		req.onerror = () => reject(req.error);
 	});
@@ -40,22 +38,68 @@ async function getHandle() {
 	return handle;
 }
 
-async function deleteHandle() {
+async function deleteHandle(key) {
 	const db = await openDb();
 	await new Promise((resolve, reject) => {
 		const tx = db.transaction(STORE, "readwrite");
-		tx.objectStore(STORE).delete(ROOT_KEY);
+		tx.objectStore(STORE).delete(key);
 		tx.oncomplete = resolve;
 		tx.onerror = () => reject(tx.error);
 	});
 	db.close();
 }
 
-export const rootHandle = {
-	save: putHandle,
-	get: getHandle,
-	clear: deleteHandle,
+function handleStore(key) {
+	return {
+		save: (handle) => putHandle(key, handle),
+		get: () => getHandle(key),
+		clear: () => deleteHandle(key),
+	};
+}
+
+export const rootHandle = handleStore("root");
+
+const CUSTOM_KEY = "customs";
+const LEGACY_CUSTOM_KEY = "custom";
+
+export function newEntryId() {
+	if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+	return `dir-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/**
+ * 用户记住的额外保存目录（content/ 之外的任意文件夹）。
+ * 句柄存在 IndexedDB，名称由 handle.name 提供。
+ */
+export const customHandles = {
+	async list() {
+		const stored = await getHandle(CUSTOM_KEY);
+		if (Array.isArray(stored)) return stored;
+		const legacy = await getHandle(LEGACY_CUSTOM_KEY);
+		if (!legacy) return [];
+		const entries = [{ id: newEntryId(), handle: legacy }];
+		await putHandle(CUSTOM_KEY, entries);
+		await deleteHandle(LEGACY_CUSTOM_KEY);
+		return entries;
+	},
+	async save(entries) {
+		await putHandle(CUSTOM_KEY, entries);
+	},
+	async clear() {
+		await deleteHandle(CUSTOM_KEY);
+	},
 };
+
+/**
+ * 把 showDirectoryPicker 的异常翻译成用户能看懂的提示。
+ * 浏览器会拒绝把系统保护目录（如「下载」）交给扩展直接读写。
+ */
+export function describePickerError(err) {
+	if (err?.name === "SecurityError" || err?.name === "NotAllowedError") {
+		return "浏览器不允许扩展访问该目录；系统「下载」文件夹请改用保存位置里的「系统：下载目录」";
+	}
+	return err?.message ?? String(err);
+}
 
 export async function ensurePermission(handle, request = false) {
 	const opts = { mode: "readwrite" };

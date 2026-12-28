@@ -32,132 +32,133 @@ function dateOnly(value) {
 	return m ? m[1] : s.slice(0, 32);
 }
 
-function meta(names) {
-	for (const name of names) {
-		const el =
-			document.querySelector(`meta[property="${name}"]`) ||
-			document.querySelector(`meta[name="${name}"]`);
-		const value = el?.getAttribute("content")?.trim();
-		if (value) return value;
-	}
-	return "";
-}
-
-function jsonLd() {
-	const out = [];
-	for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
-		try {
-			const data = JSON.parse(script.textContent);
-			const walk = (node) => {
-				if (!node || typeof node !== "object") return;
-				if (Array.isArray(node)) {
-					node.forEach(walk);
-					return;
-				}
-				if (node["@graph"]) walk(node["@graph"]);
-				out.push(node);
-				for (const key of ["mainEntity", "itemListElement"]) if (node[key]) walk(node[key]);
-			};
-			walk(data);
-		} catch {
-			// 忽略坏 JSON
+/** 从任意 DOM document 提取正文与元数据。浏览器扩展和 Node CLI 共用。 */
+export function extractFromDocument(doc, loc, mode = "readability") {
+	const meta = (names) => {
+		for (const name of names) {
+			const el =
+				doc.querySelector(`meta[property="${name}"]`) ||
+				doc.querySelector(`meta[name="${name}"]`);
+			const value = el?.getAttribute("content")?.trim();
+			if (value) return value;
 		}
-	}
-	return out;
-}
+		return "";
+	};
 
-function pickJsonLd(fields) {
-	for (const field of fields) {
-		for (const node of jsonLd()) {
-			const v = node[field];
-			if (typeof v === "string" && v.trim()) return v.trim();
-			if (v && typeof v === "object") {
-				if (typeof v.name === "string" && v.name.trim()) return v.name.trim();
-				if (Array.isArray(v)) {
-					const first = v.find((x) => typeof x?.name === "string");
-					if (first) return first.name.trim();
+	const jsonLd = () => {
+		const out = [];
+		for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
+			try {
+				const data = JSON.parse(script.textContent);
+				const walk = (node) => {
+					if (!node || typeof node !== "object") return;
+					if (Array.isArray(node)) {
+						node.forEach(walk);
+						return;
+					}
+					if (node["@graph"]) walk(node["@graph"]);
+					out.push(node);
+					for (const key of ["mainEntity", "itemListElement"]) if (node[key]) walk(node[key]);
+				};
+				walk(data);
+			} catch {
+				// 忽略坏 JSON
+			}
+		}
+		return out;
+	};
+
+	const pickJsonLd = (fields) => {
+		for (const field of fields) {
+			for (const node of jsonLd()) {
+				const v = node[field];
+				if (typeof v === "string" && v.trim()) return v.trim();
+				if (v && typeof v === "object") {
+					if (typeof v.name === "string" && v.name.trim()) return v.name.trim();
+					if (Array.isArray(v)) {
+						const first = v.find((x) => typeof x?.name === "string");
+						if (first) return first.name.trim();
+					}
 				}
 			}
 		}
-	}
-	return "";
-}
+		return "";
+	};
 
-function selectionHtml() {
-	const sel = window.getSelection();
-	if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return "";
-	const text = sel.toString().trim();
-	if (text.length < 80) return "";
-	const div = document.createElement("div");
-	for (let i = 0; i < sel.rangeCount; i++) div.appendChild(sel.getRangeAt(i).cloneContents());
-	return div.innerHTML;
-}
+	const selectionHtml = () => {
+		const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
+		if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return "";
+		const text = sel.toString().trim();
+		if (text.length < 80) return "";
+		const div = doc.createElement("div");
+		for (let i = 0; i < sel.rangeCount; i++) div.appendChild(sel.getRangeAt(i).cloneContents());
+		return div.innerHTML;
+	};
 
-function absolutize(container) {
-	for (const a of container.querySelectorAll("a[href]")) {
-		try {
-			a.setAttribute("href", new URL(a.getAttribute("href"), location.href).href);
-		} catch {}
-	}
-	for (const img of container.querySelectorAll("img")) {
-		const src = img.getAttribute("src") || img.getAttribute("data-src") || img.getAttribute("data-original");
-		if (!src) {
-			img.remove();
-			continue;
+	const absolutize = (container) => {
+		for (const a of container.querySelectorAll("a[href]")) {
+			try {
+				a.setAttribute("href", new URL(a.getAttribute("href"), loc.href).href);
+			} catch {}
 		}
-		try {
-			img.setAttribute("src", new URL(src, location.href).href);
-		} catch {}
-	}
-}
+		for (const img of container.querySelectorAll("img")) {
+			const src = img.getAttribute("src") || img.getAttribute("data-src") || img.getAttribute("data-original");
+			if (!src) {
+				img.remove();
+				continue;
+			}
+			try {
+				img.setAttribute("src", new URL(src, loc.href).href);
+			} catch {}
+		}
+	};
 
-function clean(container) {
-	for (const el of container.querySelectorAll(
-		"script,style,noscript,iframe,form,button,input,select,textarea,svg,canvas,nav,aside",
-	)) {
-		el.remove();
-	}
-	for (const el of container.querySelectorAll("*")) {
-		el.removeAttribute("style");
-		// 保留 code 的 class（Turndown 用它识别语言），其余属性由 Turndown 忽略
-	}
-}
+	const clean = (container) => {
+		for (const el of container.querySelectorAll(
+			"script,style,noscript,iframe,form,button,input,select,textarea,svg,canvas,nav,aside",
+		)) {
+			el.remove();
+		}
+		for (const el of container.querySelectorAll("*")) {
+			el.removeAttribute("style");
+			// 保留 code 的 class（Turndown 用它识别语言），其余属性由 Turndown 忽略
+		}
+	};
 
-function turndown() {
-	const td = new TurndownService({
-		headingStyle: "atx",
-		hr: "---",
-		bulletListMarker: "-",
-		codeBlockStyle: "fenced",
-		emDelimiter: "*",
-	});
-	td.use(gfm);
-	td.addRule("fencedCodeWithLang", {
-		filter: (node) => node.nodeName === "PRE" && node.firstChild?.nodeName === "CODE",
-		replacement: (_content, node) => {
-			const code = node.firstChild;
-			const text = code.textContent.replace(/\n$/, "");
-			const lang = (code.getAttribute("class") || "").match(/language-([\w+#.-]+)/)?.[1] || "";
-			return `\n\n\`\`\`${lang}\n${text}\n\`\`\`\n\n`;
-		},
-	});
-	return td;
-}
+	const turndown = () => {
+		const td = new TurndownService({
+			headingStyle: "atx",
+			hr: "---",
+			bulletListMarker: "-",
+			codeBlockStyle: "fenced",
+			emDelimiter: "*",
+		});
+		td.use(gfm);
+		td.addRule("fencedCodeWithLang", {
+			filter: (node) => node.nodeName === "PRE" && node.firstChild?.nodeName === "CODE",
+			replacement: (_content, node) => {
+				const code = node.firstChild;
+				const text = code.textContent.replace(/\n$/, "");
+				const lang = (code.getAttribute("class") || "").match(/language-([\w+#.-]+)/)?.[1] || "";
+				return `\n\n\`\`\`${lang}\n${text}\n\`\`\`\n\n`;
+			},
+		});
+		return td;
+	};
 
-export function extract(mode = "readability") {
-	const titleMeta = meta(["og:title", "twitter:title"]) || document.title;
+	const titleMeta = meta(["og:title", "twitter:title"]) || doc.title;
 	const selection = mode === "selection" ? selectionHtml() : "";
 
 	let article = null;
 	if (!selection) {
-		const clone = document.cloneNode(true);
+		const clone = doc.cloneNode(true);
 		article = new Readability(clone, { charThreshold: 200 }).parse();
 	}
 
 	const html = selection || article?.content;
 	if (!html) throw new Error("没有提取到正文，试试选中正文后再剪藏");
 
-	const container = document.createElement("div");
+	const container = doc.createElement("div");
 	container.innerHTML = html;
 	absolutize(container);
 	clean(container);
@@ -177,7 +178,7 @@ export function extract(mode = "readability") {
 
 	const ldAuthor = pickJsonLd(["author", "creator"]);
 	const ldPublished = pickJsonLd(["datePublished", "dateCreated", "dateModified"]);
-	const timeEl = document.querySelector("time[datetime]");
+	const timeEl = doc.querySelector("time[datetime]");
 	const published =
 		meta(["article:published_time", "datePublished", "date", "pubdate"]) ||
 		ldPublished ||
@@ -189,10 +190,14 @@ export function extract(mode = "readability") {
 		author: article?.byline || meta(["author", "article:author"]) || ldAuthor || "",
 		published: dateOnly(published),
 		description: article?.excerpt || meta(["og:description", "description", "twitter:description"]) || "",
-		site: article?.siteName || meta(["og:site_name"]) || location.hostname,
-		url: location.href,
-		host: location.hostname,
+		site: article?.siteName || meta(["og:site_name"]) || loc.hostname,
+		url: loc.href,
+		host: loc.hostname,
 		markdown,
 		length: markdown.length,
 	};
+}
+
+export function extract(mode = "readability") {
+	return extractFromDocument(document, location, mode);
 }

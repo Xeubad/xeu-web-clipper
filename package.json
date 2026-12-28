@@ -24,7 +24,7 @@
     "turndown-plugin-gfm": "^1.0.2"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "linkedom": "^0.18.14"
   },
   "packageManager": "pnpm@9.14.4",
